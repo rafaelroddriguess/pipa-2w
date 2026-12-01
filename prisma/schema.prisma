@@ -1,0 +1,120 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Perfil {
+  GESTAO
+  RH
+  FISCAL
+}
+
+enum TipoRegistro {
+  ANOTACAO
+  OCORRENCIA
+  ADVERTENCIA
+  SUSPENSAO
+  ELOGIO
+  TREINAMENTO
+  MUDANCA_POSTO
+  DOCUMENTO
+  ATESTADO
+}
+
+model Usuario {
+  id               String      @id @default(cuid())
+  nome             String
+  email            String      @unique
+  senhaHash        String
+  totpSecret       String?
+  totpAtivo        Boolean     @default(false)
+  perfil           Perfil
+  ativo            Boolean     @default(true)
+  termoAceitoEm    DateTime?
+  falhasLogin      Int         @default(0)
+  bloqueadoAte     DateTime?
+  criadoEm         DateTime    @default(now())
+  sessoes          Sessao[]
+  registros        Registro[]
+  auditorias       Auditoria[]
+}
+
+model Sessao {
+  id             String   @id
+  usuarioId      String
+  usuario        Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  doisFatoresOk  Boolean  @default(false)
+  expiraEm       DateTime
+  criadoEm       DateTime @default(now())
+
+  @@index([usuarioId])
+}
+
+model Colaborador {
+  id              String     @id @default(cuid())
+  codigo          String     @unique
+  nome            String
+  nomeBusca       String
+  cpf             String     @unique
+  telefone        String?
+  endereco        String?
+  dataNascimento  DateTime?
+  funcao          String
+  posto           String?
+  situacao        String     @default("Ativo")
+  criadoEm        DateTime   @default(now())
+  registros       Registro[]
+
+  @@index([nomeBusca])
+}
+
+model Registro {
+  id                    String       @id @default(cuid())
+  colaboradorId         String
+  colaborador           Colaborador  @relation(fields: [colaboradorId], references: [id])
+  autorId               String
+  autor                 Usuario      @relation(fields: [autorId], references: [id])
+  tipo                  TipoRegistro
+  dataFato              DateTime
+  texto                 String
+  corrigeId             String?      @unique
+  corrige               Registro?    @relation("Correcao", fields: [corrigeId], references: [id])
+  correcao              Registro?    @relation("Correcao")
+  corrigido             Boolean      @default(false)
+  assinaturaColaborador String?
+  recusouAssinar        Boolean      @default(false)
+  testemunhas           Json?
+  criadoEm              DateTime     @default(now())
+  anexos                Anexo[]
+
+  @@index([colaboradorId, dataFato])
+}
+
+model Anexo {
+  id          String   @id @default(cuid())
+  registroId  String
+  registro    Registro @relation(fields: [registroId], references: [id])
+  nome        String
+  caminho     String
+  mime        String
+  tamanho     Int
+  criadoEm    DateTime @default(now())
+}
+
+model Auditoria {
+  id         String   @id @default(cuid())
+  usuarioId  String?
+  usuario    Usuario? @relation(fields: [usuarioId], references: [id])
+  acao       String
+  alvo       String
+  alvoId     String?
+  detalhe    Json?
+  criadoEm   DateTime @default(now())
+
+  @@index([alvo, alvoId])
+  @@index([criadoEm])
+}
