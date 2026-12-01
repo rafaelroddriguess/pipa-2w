@@ -1,0 +1,27 @@
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: pipa
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-pipa}
+      POSTGRES_DB: pipa
+    volumes:
+      - pipa-db:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5432:5432"
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on: [db]
+    environment:
+      DATABASE_URL: postgresql://pipa:${DB_PASSWORD:-pipa}@db:5432/pipa
+      SESSION_SECRET: ${SESSION_SECRET:?defina SESSION_SECRET no arquivo .env}
+      ANEXOS_DIR: /dados/anexos
+    volumes:
+      - pipa-anexos:/dados/anexos
+    ports:
+      - "3000:3000"
+volumes:
+  pipa-db:
+  pipa-anexos:
