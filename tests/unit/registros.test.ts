@@ -62,6 +62,13 @@ describe('criarRegistro', () => {
     await expect(db.registro.update({ where: { id: r.id }, data: { texto: 'mudou' } })).rejects.toThrow();
   });
 
+  it('advertência sem assinatura nem testemunhas é recusada', async () => {
+    await expect(criarRegistro(fiscal, { colaboradorId, tipo: 'ADVERTENCIA', dataFato: agora(), texto: 'Advertido por atraso' }))
+      .rejects.toMatchObject({ codigo: 'ASSINATURA' });
+    const ok = await criarRegistro(fiscal, { colaboradorId, tipo: 'ADVERTENCIA', dataFato: agora(), texto: 'Advertido por atraso', assinatura: 'data:image/png;base64,iVBORw0KGgo' });
+    expect(ok.assinaturaColaborador).toContain('data:image/png');
+  });
+
   it('fiscal vê atestado como restrito e sem CPF', async () => {
     await criarRegistro(rh, { colaboradorId, tipo: 'ATESTADO', dataFato: agora(), texto: 'CID confidencial' });
     const p = (await prontuario(fiscal, colaboradorId))!;

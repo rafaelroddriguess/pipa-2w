@@ -4,15 +4,16 @@ import { db } from './db';
 import { registrarAuditoria } from './auditoria';
 import { gravarArquivo, validarArquivo } from './anexos';
 import { ErroNegocio } from '@/domain/erros';
+import { validarAssinaturas } from '@/domain/disciplina';
 import { ocultarRegistro, podeCriar, podeVerDadosPessoais, TIPOS } from '@/domain/permissoes';
 
 export type Autor = { id: string; perfil: Perfil };
 
-const Testemunha = z.object({ nome: z.string().trim().min(3), assinatura: z.string().startsWith('data:image/png;base64,') });
+const Testemunha = z.object({ nome: z.string().trim().max(120), assinatura: z.string().max(700_000) });
 
 export const DadosRegistro = z.object({
   colaboradorId: z.string().min(1),
-  tipo: z.enum(TIPOS as [TipoRegistro, ...TipoRegistro[]]),
+  tipo: z.enum(TIPOS as [TipoRegistro, ...TipoRegistro[]], { message: 'Tipo de registro inválido.' }),
   dataFato: z.date(),
   texto: z.string().trim().min(3, 'Descreva o fato com pelo menos 3 caracteres.').max(5000),
   corrigeId: z.string().optional(),
@@ -22,10 +23,8 @@ export const DadosRegistro = z.object({
 });
 export type DadosRegistro = z.input<typeof DadosRegistro>;
 
-/** Validação extra de assinaturas; a regra da advertência entra na etapa 7. */
-export type ValidadorExtra = (d: z.output<typeof DadosRegistro>) => string | null;
-const validadores: ValidadorExtra[] = [];
-export const adicionarValidador = (v: ValidadorExtra) => validadores.push(v);
+/** Tipos que exigem assinatura do colaborador ou recusa com 2 testemunhas. */
+export const TIPOS_COM_ASSINATURA: TipoRegistro[] = ['ADVERTENCIA', 'SUSPENSAO'];
 
 export async function criarRegistro(autor: Autor, entrada: DadosRegistro, arquivos: File[] = []) {
   const parse = DadosRegistro.safeParse(entrada);
@@ -37,9 +36,13 @@ export async function criarRegistro(autor: Autor, entrada: DadosRegistro, arquiv
   if (d.dataFato.getTime() > Date.now() + 5 * 60_000) {
     throw new ErroNegocio('DADOS_INVALIDOS', 'A data do fato não pode estar no futuro.');
   }
-  for (const v of validadores) {
-    const erro = v(d);
+  if (TIPOS_COM_ASSINATURA.includes(d.tipo)) {
+    const erro = validarAssinaturas(d);
     if (erro) throw new ErroNegocio('ASSINATURA', erro);
+  } else if (d.assinatura || d.recusouAssinar || d.testemunhas?.length) {
+    d.assinatura = undefined;
+    d.recusouAssinar = false;
+    d.testemunhas = undefined;
   }
   const reais = arquivos.filter((f) => f.size > 0);
   reais.forEach(validarArquivo);

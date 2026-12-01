@@ -4,7 +4,8 @@ import { exigirUsuario } from '@/auth/guard';
 import { db } from '@/data/db';
 import { podeCorrigir } from '@/data/registros';
 import { ROTULO_TIPO, tiposCriaveis } from '@/domain/permissoes';
-import { paraInputLocal } from '@/domain/datas';
+import { formatarDataBR, paraInputLocal } from '@/domain/datas';
+import { historicoDisciplinar, proximoPassoSugerido, textoModeloAdvertencia } from '@/domain/disciplina';
 import { FormRegistro } from '@/components/FormRegistro';
 import type { TipoRegistro } from '@prisma/client';
 
@@ -15,7 +16,10 @@ export default async function NovoRegistro({ params, searchParams }: {
   const { id } = await params;
   const { corrige: corrigeId, tipo: tipoParam } = await searchParams;
   const u = await exigirUsuario();
-  const c = await db.colaborador.findUnique({ where: { id }, select: { id: true, nome: true } });
+  const c = await db.colaborador.findUnique({
+    where: { id },
+    select: { id: true, nome: true, codigo: true, posto: true, registros: { select: { tipo: true, dataFato: true, corrigido: true } } },
+  });
   if (!c) notFound();
 
   let corrige: { id: string; texto: string; dataFato: string; tipo: TipoRegistro } | undefined;
@@ -24,6 +28,15 @@ export default async function NovoRegistro({ params, searchParams }: {
     if (!o || o.colaboradorId !== id || o.correcao || !podeCorrigir(u, o)) notFound();
     corrige = { id: o.id, texto: o.texto, dataFato: paraInputLocal(o.dataFato), tipo: o.tipo };
   }
+  const h = historicoDisciplinar(c.registros);
+  const disciplina = {
+    ocorrencias: h.ocorrencias,
+    advertencias: h.advertencias,
+    suspensoes: h.suspensoes,
+    ultimo: h.ultimo && `${ROTULO_TIPO[h.ultimo.tipo]} em ${formatarDataBR(h.ultimo.dataFato)}`,
+    sugestao: proximoPassoSugerido(h),
+    modelo: textoModeloAdvertencia({ nome: c.nome, codigo: c.codigo, posto: c.posto, data: formatarDataBR(new Date()) }),
+  };
   const tipos = tiposCriaveis(u.perfil).map((t) => ({ valor: t, rotulo: ROTULO_TIPO[t] }));
   const tipoInicial = (corrige?.tipo ?? (tipos.some((t) => t.valor === tipoParam) ? tipoParam : 'OCORRENCIA')) as TipoRegistro;
 
@@ -37,7 +50,7 @@ export default async function NovoRegistro({ params, searchParams }: {
         </div>
       </div>
       <FormRegistro colaboradorId={id} tipos={tipos} tipoInicial={tipoInicial} agora={paraInputLocal(new Date())}
-        corrige={corrige && { id: corrige.id, texto: corrige.texto, dataFato: corrige.dataFato }} />
+        corrige={corrige && { id: corrige.id, texto: corrige.texto, dataFato: corrige.dataFato }} disciplina={disciplina} />
     </main>
   );
 }

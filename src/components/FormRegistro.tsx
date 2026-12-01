@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { TipoRegistro } from '@prisma/client';
 import { salvarRegistro } from '@/app/(app)/colaboradores/[id]/novo/acoes';
+import { CamposAssinatura, HistoricoDisciplinar, type DadosDisciplina } from './SecaoAdvertencia';
 import { gravarArquivos, gravarTexto, lerArquivos, lerTexto, limparRascunho } from '@/lib/rascunho';
 
 export type PropsForm = {
@@ -11,11 +12,13 @@ export type PropsForm = {
   tipoInicial: TipoRegistro;
   agora: string;
   corrige?: { id: string; texto: string; dataFato: string };
-  /** Conteúdo extra por tipo (ex.: assinaturas da advertência). Deve gravar campos ocultos no form. */
-  extra?: (tipo: TipoRegistro) => React.ReactNode;
+  disciplina: DadosDisciplina;
 };
 
-export function FormRegistro({ colaboradorId, tipos, tipoInicial, agora, corrige, extra }: PropsForm) {
+const COM_HISTORICO: TipoRegistro[] = ['OCORRENCIA', 'ADVERTENCIA', 'SUSPENSAO'];
+const COM_ASSINATURA: TipoRegistro[] = ['ADVERTENCIA', 'SUSPENSAO'];
+
+export function FormRegistro({ colaboradorId, tipos, tipoInicial, agora, corrige, disciplina }: PropsForm) {
   const router = useRouter();
   const idRascunho = `${colaboradorId}:${corrige?.id ?? 'novo'}`;
   const [tipo, setTipo] = useState<TipoRegistro>(tipoInicial);
@@ -95,12 +98,18 @@ export function FormRegistro({ colaboradorId, tipos, tipoInicial, agora, corrige
           {tipos.map((t) => <option key={t.valor} value={t.valor}>{t.rotulo}</option>)}
         </select>
       </div>
+      {COM_HISTORICO.includes(tipo) && <HistoricoDisciplinar d={disciplina} />}
       <div>
         <label className="rotulo" htmlFor="dataFato">Data e hora do fato</label>
         <input id="dataFato" name="dataFato" type="datetime-local" className="campo" value={dataFato} max={agora} onChange={(e) => setDataFato(e.target.value)} required />
       </div>
       <div>
-        <label className="rotulo" htmlFor="texto">O que aconteceu</label>
+        <div className="flex items-center justify-between">
+          <label className="rotulo" htmlFor="texto">O que aconteceu</label>
+          {COM_ASSINATURA.includes(tipo) && !texto && (
+            <button type="button" className="mb-1 text-sm text-marca" onClick={() => setTexto(disciplina.modelo)}>Usar modelo de texto</button>
+          )}
+        </div>
         <textarea id="texto" name="texto" className="campo min-h-32" value={texto} onChange={(e) => setTexto(e.target.value)}
           placeholder="Descreva só fatos: o que, onde, quando e quem presenciou. Evite opiniões e apelidos." required />
       </div>
@@ -122,7 +131,7 @@ export function FormRegistro({ colaboradorId, tipos, tipoInicial, agora, corrige
         )}
         <p className="mt-1 text-xs text-apagado">Até 10 MB por arquivo.</p>
       </div>
-      {extra?.(tipo)}
+      {COM_ASSINATURA.includes(tipo) && <CamposAssinatura />}
       {erro && <p className="erro" role="alert">{erro}</p>}
       <button className="botao w-full" type="submit" disabled={enviando}>{enviando ? 'Enviando…' : 'Salvar no prontuário'}</button>
     </form>
