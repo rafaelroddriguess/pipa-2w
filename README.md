@@ -46,7 +46,15 @@ A planilha precisa das colunas **nome**, **cpf** e **função**. São opcionais:
 
 Um servidor local só é visto dentro da rede do escritório. O fiscal no posto, usando dados móveis, **não alcança** `http://localhost:3000`. Além disso, instalar o app e usar a câmera no celular exigem **HTTPS**.
 
-Caminhos possíveis (decisão pendente):
+**Decisão do piloto (2026-12-01): só no escritório por enquanto.** Os fiscais registram pelo Wi-Fi do escritório:
+
+1. No servidor, descubra o IP com `ipconfig` (por exemplo `192.168.0.20`).
+2. Libere a porta 3000 no Firewall do Windows para a rede privada.
+3. No celular, conectado ao Wi-Fi do escritório, abra `http://192.168.0.20:3000`.
+
+Sem HTTPS o PIPA abre no navegador, mas não instala como aplicativo. Fotos continuam possíveis pelo botão de anexo.
+
+Para o registro no próprio posto, há dois caminhos, sem mudar o código:
 
 - **Túnel seguro** (por exemplo Cloudflare Tunnel): mantém o servidor no escritório e publica um endereço HTTPS. Custo zero ou baixo, mas depende do computador ligado e da internet do escritório.
 - **Nuvem**: um servidor pequeno com o mesmo `docker compose`. Fica sempre no ar e o backup fica fora do escritório.
