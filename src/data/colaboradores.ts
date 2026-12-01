@@ -38,7 +38,7 @@ export async function listarColaboradores(perfil: Perfil, busca?: string): Promi
       nome: c.nome,
       posto: c.posto,
       funcao: c.funcao,
-      cpf: podeVerDadosPessoais(perfil) ? c.cpf : undefined,
+      cpf: podeVerDadosPessoais(perfil) ? (c.cpf ?? undefined) : undefined,
       ultimoRegistro: r
         ? { tipo: r.tipo, dataFato: r.dataFato, resumo: podeVerConteudo(perfil, r.tipo) ? r.texto : 'Registro restrito' }
         : undefined,

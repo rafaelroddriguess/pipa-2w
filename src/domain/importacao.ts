@@ -3,9 +3,11 @@ import { semAcento } from './texto';
 
 export type NovoColaborador = {
   nome: string;
-  cpf: string;
+  cpf?: string;
   funcao: string;
   posto?: string;
+  escala?: string;
+  situacao?: string;
   telefone?: string;
   endereco?: string;
   dataNascimento?: Date;
@@ -15,7 +17,9 @@ export type ErroLinha = { linha: number; motivo: string };
 const SINONIMOS: Record<string, keyof NovoColaborador> = {
   nome: 'nome', nomecompleto: 'nome', colaborador: 'nome', funcionario: 'nome',
   cpf: 'cpf',
-  funcao: 'funcao', cargo: 'funcao',
+  funcao: 'funcao', cargo: 'funcao', fun: 'funcao',
+  escala: 'escala', turno: 'escala',
+  situacao: 'situacao', status: 'situacao',
   posto: 'posto', local: 'posto', lotacao: 'posto',
   telefone: 'telefone', celular: 'telefone', fone: 'telefone',
   endereco: 'endereco',
@@ -34,14 +38,26 @@ function lerData(v: string): Date | null {
   return data.getUTCDate() === d && data.getUTCMonth() === m - 1 && a > 1900 ? data : null;
 }
 
-/** Valida as linhas da planilha. A linha 1 é o cabeçalho, então a primeira linha de dados é a 2. */
-export function analisarPlanilha(linhas: Record<string, unknown>[], cpfsExistentes: Set<string>) {
+type Opcoes = {
+  /** Nomes já cadastrados, em minúsculas e sem acento (para quem vem sem CPF). */
+  nomesExistentes?: Set<string>;
+  /** Número, na planilha, da primeira linha de dados (padrão 2: cabeçalho na linha 1). */
+  primeiraLinha?: number;
+};
+
+/**
+ * Valida as linhas da planilha. CPF é opcional (a planilha de chamada não tem):
+ * com CPF, ele é a chave contra duplicados; sem CPF, a chave é o nome.
+ */
+export function analisarPlanilha(linhas: Record<string, unknown>[], cpfsExistentes: Set<string>, opcoes: Opcoes = {}) {
+  const { nomesExistentes = new Set<string>(), primeiraLinha = 2 } = opcoes;
   const validas: NovoColaborador[] = [];
   const erros: ErroLinha[] = [];
   const vistos = new Map<string, number>();
+  const nomesVistos = new Map<string, number>();
 
   linhas.forEach((bruta, i) => {
-    const linha = i + 2;
+    const linha = i + primeiraLinha;
     const l: Partial<Record<keyof NovoColaborador, string>> = {};
     for (const [k, v] of Object.entries(bruta)) {
       const campo = chave(k);
@@ -50,12 +66,21 @@ export function analisarPlanilha(linhas: Record<string, unknown>[], cpfsExistent
     if (!Object.values(l).some(Boolean)) return;
 
     const erro = (motivo: string) => erros.push({ linha, motivo });
-    if (!l.nome || l.nome.length < 3) return erro('Nome não informado');
-    const cpf = normalizarCpf(l.cpf ?? '');
-    if (!cpfValido(cpf)) return erro('CPF inválido');
-    if (vistos.has(cpf)) return erro(`CPF repetido na planilha (já está na linha ${vistos.get(cpf)})`);
-    vistos.set(cpf, linha);
-    if (cpfsExistentes.has(cpf)) return erro('CPF já cadastrado no sistema');
+    const nome = (l.nome ?? '').replace(/\s+/g, ' ').trim();
+    if (nome.length < 3) return erro('Nome não informado');
+    const chaveNome = semAcento(nome);
+    let cpf: string | undefined;
+    if (l.cpf) {
+      cpf = normalizarCpf(l.cpf);
+      if (!cpfValido(cpf)) return erro('CPF inválido');
+      if (vistos.has(cpf)) return erro(`CPF repetido na planilha (já está na linha ${vistos.get(cpf)})`);
+      vistos.set(cpf, linha);
+      if (cpfsExistentes.has(cpf)) return erro('CPF já cadastrado no sistema');
+    } else {
+      if (nomesVistos.has(chaveNome)) return erro(`Nome repetido na planilha (já está na linha ${nomesVistos.get(chaveNome)})`);
+      nomesVistos.set(chaveNome, linha);
+      if (nomesExistentes.has(chaveNome)) return erro('Já existe colaborador com este nome. Informe o CPF para diferenciar.');
+    }
     if (!l.funcao) return erro('Função não informada');
     let dataNascimento: Date | undefined;
     if (l.dataNascimento) {
@@ -64,14 +89,25 @@ export function analisarPlanilha(linhas: Record<string, unknown>[], cpfsExistent
       dataNascimento = d;
     }
     validas.push({
-      nome: l.nome.replace(/\s+/g, ' '),
+      nome,
       cpf,
       funcao: l.funcao,
       posto: l.posto || undefined,
+      escala: l.escala || undefined,
+      situacao: l.situacao || undefined,
       telefone: l.telefone || undefined,
       endereco: l.endereco || undefined,
       dataNascimento,
     });
   });
   return { validas, erros };
+}
+
+/** Índice da linha de cabeçalho: a primeira, entre as 10 iniciais, com coluna de nome e outra reconhecida. */
+export function acharCabecalho(grade: unknown[][]): number {
+  for (let i = 0; i < Math.min(grade.length, 10); i++) {
+    const campos = (grade[i] ?? []).map((c) => chave(String(c ?? ''))).filter(Boolean);
+    if (campos.includes('nome') && campos.length >= 2) return i;
+  }
+  return 0;
 }

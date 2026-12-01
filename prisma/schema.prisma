@@ -59,12 +59,13 @@ model Colaborador {
   codigo          String     @unique
   nome            String
   nomeBusca       String
-  cpf             String     @unique
+  cpf             String?    @unique
   telefone        String?
   endereco        String?
   dataNascimento  DateTime?
   funcao          String
   posto           String?
+  escala          String?
   situacao        String     @default("Ativo")
   criadoEm        DateTime   @default(now())
   registros       Registro[]

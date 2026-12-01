@@ -22,11 +22,17 @@ export default async function Prontuario({ params }: { params: Promise<{ id: str
           <div className="min-w-0">
             <h1 className="truncate text-lg font-semibold">{c.nome}</h1>
             <p className="truncate text-sm text-apagado">{c.codigo} · {c.funcao} · {c.posto ?? 'Sem posto'}</p>
+            {(c.escala || c.situacao !== 'Ativo') && (
+              <p className="truncate text-xs text-apagado">
+                {c.escala}
+                {c.situacao !== 'Ativo' && <span data-testid="situacao" className="ml-1 rounded bg-amber-100 px-1.5 text-amber-900">{c.situacao}</span>}
+              </p>
+            )}
           </div>
         </div>
-        {c.cpf && (
+        {c.dadosPessoais && (
           <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-apagado">
-            <div><dt className="inline">CPF: </dt><dd className="inline text-tinta">{formatarCpf(c.cpf)}</dd></div>
+            <div><dt className="inline">CPF: </dt><dd className="inline text-tinta">{c.cpf ? formatarCpf(c.cpf) : 'não informado'}</dd></div>
             {c.telefone && <div><dt className="inline">Telefone: </dt><dd className="inline text-tinta">{c.telefone}</dd></div>}
             {c.dataNascimento && <div><dt className="inline">Nascimento: </dt><dd className="inline text-tinta">{formatarDiaBR(c.dataNascimento)}</dd></div>}
             {c.endereco && <div className="col-span-2"><dt className="inline">Endereço: </dt><dd className="inline text-tinta">{c.endereco}</dd></div>}
