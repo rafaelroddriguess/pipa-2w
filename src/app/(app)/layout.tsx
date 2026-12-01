@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { exigirUsuario } from '@/auth/guard';
 import { podeAdministrar, ROTULO_PERFIL } from '@/domain/permissoes';
+import { sair } from '@/app/sair/acoes';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,7 +15,7 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
           <Link href="/colaboradores" className="text-lg font-semibold">PIPA</Link>
           <div className="text-right text-xs leading-tight">
             <div className="font-medium">{u.nome}</div>
-            <div className="opacity-80">{ROTULO_PERFIL[u.perfil]} · <Link href="/sair" className="underline">Sair</Link></div>
+            <form action={sair} className="opacity-80">{ROTULO_PERFIL[u.perfil]} · <button type="submit" className="underline">Sair</button></form>
           </div>
         </div>
         {admin && (

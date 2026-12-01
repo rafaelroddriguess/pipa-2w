@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { authenticator } from 'otplib';
-import { entrar } from './apoio';
+import { entrar, sairDaConta } from './apoio';
 
 test('gestão cria fiscal, que entra com 2 etapas; desativar encerra a sessão', async ({ page, browser }) => {
   await entrar(page, 'gestao@teste.local');
@@ -41,7 +41,7 @@ test('painel mostra as métricas do piloto e é fechado para fiscal', async ({ p
   await page.goto('/painel');
   await expect(page.getByTestId('prazo')).toContainText('%');
   await expect(page.getByTestId('fiscais')).toContainText(/\d+ de \d+/);
-  await page.goto('/sair');
+  await sairDaConta(page);
   await entrar(page, 'fiscal@teste.local');
   await page.goto('/painel');
   await expect(page.getByText('Acesso não permitido')).toBeVisible();

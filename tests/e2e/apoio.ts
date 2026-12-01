@@ -15,3 +15,10 @@ export async function entrar(page: Page, email: string) {
   await page.getByRole('button', { name: 'Confirmar' }).click();
   await expect(page).toHaveURL(/\/colaboradores/);
 }
+
+/** Encerra a sessão pelo botão (POST). */
+export async function sairDaConta(page: Page) {
+  await page.goto("/sair");
+  await page.getByRole('button', { name: 'Sair' }).click();
+  await expect(page).toHaveURL(/\/login/);
+}

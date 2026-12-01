@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { PrismaClient } from '@prisma/client';
 import path from 'node:path';
-import { entrar } from './apoio';
+import { entrar, sairDaConta } from './apoio';
 
 const db = new PrismaClient();
 test.afterAll(() => db.$disconnect());
@@ -36,7 +36,7 @@ test('atestado é restrito para o fiscal, inclusive pela URL do anexo', async ({
   await expect(page.getByRole('article').first()).toContainText('Atestado médico de 3 dias');
   const anexo = await db.anexo.findFirstOrThrow({ where: { registro: { colaboradorId: c.id, tipo: 'ATESTADO' } }, orderBy: { criadoEm: 'desc' } });
 
-  await page.goto('/sair');
+  await sairDaConta(page);
   await entrar(page, 'fiscal@teste.local');
   await page.goto(`/colaboradores/${c.id}`);
   await expect(page.getByText('Atestado médico de 3 dias')).toHaveCount(0);

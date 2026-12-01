@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { authenticator } from 'otplib';
-import { entrar, SENHA } from './apoio';
+import { entrar, SENHA, sairDaConta } from './apoio';
 
 test('primeiro acesso: configura 2 etapas e aceita o termo', async ({ page }) => {
   await page.goto('/colaboradores');
@@ -22,7 +22,7 @@ test('primeiro acesso: configura 2 etapas e aceita o termo', async ({ page }) =>
   await expect(page).toHaveURL(/\/colaboradores/);
 
   // segundo acesso: não mostra QR nem termo
-  await page.goto('/sair');
+  await sairDaConta(page);
   await page.getByLabel('E-mail').fill('novo@teste.local');
   await page.getByLabel('Senha').fill(SENHA);
   await page.getByRole('button', { name: 'Entrar' }).click();
