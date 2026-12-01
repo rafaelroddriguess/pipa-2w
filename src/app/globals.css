@@ -1,26 +1,23 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --color-marca: #0f6e5c;
+  --color-marca-escura: #0a4f42;
+  --color-marca-clara: #e3f2ee;
+  --color-fundo: #f4f2ee;
+  --color-tinta: #1d2522;
+  --color-apagado: #5f6b66;
+  --color-borda: #d9dcd7;
+  --color-alerta: #b3261e;
+  --color-aviso: #9a5b00;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+html, body { background: var(--color-fundo); color: var(--color-tinta); }
+body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
-}
+.campo { @apply w-full rounded-lg border border-borda bg-white px-3 py-2.5 text-base outline-none focus:border-marca focus:ring-2 focus:ring-marca/20; }
+.rotulo { @apply mb-1 block text-sm font-medium text-tinta; }
+.botao { @apply inline-flex items-center justify-center gap-2 rounded-lg bg-marca px-4 py-2.5 text-base font-semibold text-white hover:bg-marca-escura disabled:opacity-50; }
+.botao-sec { @apply inline-flex items-center justify-center gap-2 rounded-lg border border-borda bg-white px-4 py-2.5 text-base font-medium text-tinta hover:bg-fundo; }
+.cartao { @apply rounded-xl border border-borda bg-white p-4; }
+.erro { @apply rounded-lg border border-alerta/30 bg-alerta/5 px-3 py-2 text-sm text-alerta; }
