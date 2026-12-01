@@ -1,0 +1,134 @@
+import { z } from 'zod';
+import type { Perfil, Prisma, TipoRegistro } from '@prisma/client';
+import { db } from './db';
+import { registrarAuditoria } from './auditoria';
+import { gravarArquivo, validarArquivo } from './anexos';
+import { ErroNegocio } from '@/domain/erros';
+import { ocultarRegistro, podeCriar, podeVerDadosPessoais, TIPOS } from '@/domain/permissoes';
+
+export type Autor = { id: string; perfil: Perfil };
+
+const Testemunha = z.object({ nome: z.string().trim().min(3), assinatura: z.string().startsWith('data:image/png;base64,') });
+
+export const DadosRegistro = z.object({
+  colaboradorId: z.string().min(1),
+  tipo: z.enum(TIPOS as [TipoRegistro, ...TipoRegistro[]]),
+  dataFato: z.date(),
+  texto: z.string().trim().min(3, 'Descreva o fato com pelo menos 3 caracteres.').max(5000),
+  corrigeId: z.string().optional(),
+  assinatura: z.string().startsWith('data:image/png;base64,').max(700_000).optional(),
+  recusouAssinar: z.boolean().default(false),
+  testemunhas: z.array(Testemunha).max(2).optional(),
+});
+export type DadosRegistro = z.input<typeof DadosRegistro>;
+
+/** Validação extra de assinaturas; a regra da advertência entra na etapa 7. */
+export type ValidadorExtra = (d: z.output<typeof DadosRegistro>) => string | null;
+const validadores: ValidadorExtra[] = [];
+export const adicionarValidador = (v: ValidadorExtra) => validadores.push(v);
+
+export async function criarRegistro(autor: Autor, entrada: DadosRegistro, arquivos: File[] = []) {
+  const parse = DadosRegistro.safeParse(entrada);
+  if (!parse.success) throw new ErroNegocio('DADOS_INVALIDOS', parse.error.issues[0].message);
+  const d = parse.data;
+  if (!podeCriar(autor.perfil, d.tipo)) {
+    throw new ErroNegocio('SEM_PERMISSAO', 'Seu perfil não pode criar este tipo de registro.');
+  }
+  if (d.dataFato.getTime() > Date.now() + 5 * 60_000) {
+    throw new ErroNegocio('DADOS_INVALIDOS', 'A data do fato não pode estar no futuro.');
+  }
+  for (const v of validadores) {
+    const erro = v(d);
+    if (erro) throw new ErroNegocio('ASSINATURA', erro);
+  }
+  const reais = arquivos.filter((f) => f.size > 0);
+  reais.forEach(validarArquivo);
+
+  const colaborador = await db.colaborador.findUnique({ where: { id: d.colaboradorId } });
+  if (!colaborador) throw new ErroNegocio('NAO_ENCONTRADO', 'Colaborador não encontrado.');
+
+  if (d.corrigeId) {
+    const original = await db.registro.findUnique({ where: { id: d.corrigeId }, include: { correcao: true } });
+    if (!original || original.colaboradorId !== d.colaboradorId) throw new ErroNegocio('NAO_ENCONTRADO', 'Registro original não encontrado.');
+    if (original.correcao) throw new ErroNegocio('JA_CORRIGIDO', 'Este registro já foi corrigido; corrija a correção.');
+    if (!podeCorrigir(autor, original)) throw new ErroNegocio('SEM_PERMISSAO', 'Só o autor, o RH ou a gestão podem corrigir este registro.');
+  }
+
+  const registro = await db.$transaction(async (tx) => {
+    const r = await tx.registro.create({
+      data: {
+        colaboradorId: d.colaboradorId,
+        autorId: autor.id,
+        tipo: d.tipo,
+        dataFato: d.dataFato,
+        texto: d.texto,
+        corrigeId: d.corrigeId,
+        assinaturaColaborador: d.assinatura,
+        recusouAssinar: d.recusouAssinar,
+        testemunhas: d.testemunhas as Prisma.InputJsonValue | undefined,
+      },
+    });
+    if (d.corrigeId) await tx.registro.update({ where: { id: d.corrigeId }, data: { corrigido: true } });
+    for (const f of reais) {
+      const caminho = await gravarArquivo(r.id, f);
+      await tx.anexo.create({ data: { registroId: r.id, nome: f.name.slice(0, 200), caminho, mime: f.type, tamanho: f.size } });
+    }
+    return r;
+  });
+  await registrarAuditoria(autor.id, d.corrigeId ? 'REGISTRO_CORRIGIDO' : 'REGISTRO_CRIADO', 'Registro', registro.id, {
+    colaboradorId: d.colaboradorId,
+    tipo: d.tipo,
+    anexos: reais.length,
+  });
+  return registro;
+}
+
+export function podeCorrigir(autor: Autor, original: { autorId: string; tipo: TipoRegistro }) {
+  if (!podeCriar(autor.perfil, original.tipo)) return false;
+  return autor.perfil !== 'FISCAL' || original.autorId === autor.id;
+}
+
+export async function prontuario(usuario: Autor, colaboradorId: string) {
+  const c = await db.colaborador.findUnique({
+    where: { id: colaboradorId },
+    include: {
+      registros: {
+        orderBy: [{ dataFato: 'desc' }, { criadoEm: 'desc' }],
+        include: {
+          autor: { select: { nome: true, perfil: true } },
+          anexos: { select: { id: true, nome: true, mime: true } },
+          correcao: { select: { id: true } },
+        },
+      },
+    },
+  });
+  if (!c) return null;
+  await registrarAuditoria(usuario.id, 'PRONTUARIO_VISTO', 'Colaborador', c.id);
+  const pessoais = podeVerDadosPessoais(usuario.perfil);
+  return {
+    colaborador: {
+      id: c.id,
+      codigo: c.codigo,
+      nome: c.nome,
+      funcao: c.funcao,
+      posto: c.posto,
+      situacao: c.situacao,
+      cpf: pessoais ? c.cpf : null,
+      telefone: pessoais ? c.telefone : null,
+      endereco: pessoais ? c.endereco : null,
+      dataNascimento: pessoais ? c.dataNascimento : null,
+    },
+    registros: c.registros.map((r) => {
+      const visivel = ocultarRegistro(usuario.perfil, r);
+      return {
+        ...visivel,
+        assinaturaColaborador: visivel.restrito ? null : r.assinaturaColaborador,
+        testemunhas: visivel.restrito ? null : (r.testemunhas as { nome: string; assinatura: string }[] | null),
+        podeCorrigir: !r.correcao && podeCorrigir(usuario, r),
+      };
+    }),
+  };
+}
+
+export type Prontuario = NonNullable<Awaited<ReturnType<typeof prontuario>>>;
+export type RegistroVisivel = Prontuario['registros'][number];

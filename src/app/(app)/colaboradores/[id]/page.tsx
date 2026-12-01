@@ -1,0 +1,44 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { exigirUsuario } from '@/auth/guard';
+import { prontuario } from '@/data/registros';
+import { Avatar } from '@/components/Avatar';
+import { LinhaDoTempo } from '@/components/LinhaDoTempo';
+import { formatarCpf } from '@/domain/cpf';
+import { formatarDiaBR } from '@/domain/datas';
+
+export default async function Prontuario({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const u = await exigirUsuario();
+  const p = await prontuario(u, id);
+  if (!p) notFound();
+  const c = p.colaborador;
+  return (
+    <main className="flex flex-1 flex-col bg-fundo">
+      <section className="border-b border-borda bg-white px-4 py-3">
+        <div className="flex items-center gap-3">
+          <Link href="/colaboradores" aria-label="Voltar" className="text-xl text-apagado">‹</Link>
+          <Avatar nome={c.nome} grande />
+          <div className="min-w-0">
+            <h1 className="truncate text-lg font-semibold">{c.nome}</h1>
+            <p className="truncate text-sm text-apagado">{c.codigo} · {c.funcao} · {c.posto ?? 'Sem posto'}</p>
+          </div>
+        </div>
+        {c.cpf && (
+          <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-apagado">
+            <div><dt className="inline">CPF: </dt><dd className="inline text-tinta">{formatarCpf(c.cpf)}</dd></div>
+            {c.telefone && <div><dt className="inline">Telefone: </dt><dd className="inline text-tinta">{c.telefone}</dd></div>}
+            {c.dataNascimento && <div><dt className="inline">Nascimento: </dt><dd className="inline text-tinta">{formatarDiaBR(c.dataNascimento)}</dd></div>}
+            {c.endereco && <div className="col-span-2"><dt className="inline">Endereço: </dt><dd className="inline text-tinta">{c.endereco}</dd></div>}
+          </dl>
+        )}
+      </section>
+      <div className="flex-1">
+        <LinhaDoTempo colaboradorId={c.id} registros={p.registros} />
+      </div>
+      <div className="sticky bottom-0 border-t border-borda bg-white p-3">
+        <Link href={`/colaboradores/${c.id}/novo`} className="botao w-full">Novo registro</Link>
+      </div>
+    </main>
+  );
+}
