@@ -124,6 +124,11 @@ export async function prontuario(usuario: Autor, colaboradorId: string) {
       dataNascimento: pessoais ? c.dataNascimento : null,
       matricula: pessoais ? c.matricula : null,
       admissao: pessoais ? c.admissao : null,
+      salarioCentavos: pessoais ? c.salarioCentavos : null,
+      rg: pessoais ? c.rg : null,
+      ctps: pessoais ? c.ctps : null,
+      pis: pessoais ? c.pis : null,
+      clienteRegistro: pessoais ? c.clienteRegistro : null,
     },
     registros: c.registros.map((r) => {
       const visivel = ocultarRegistro(usuario.perfil, r);

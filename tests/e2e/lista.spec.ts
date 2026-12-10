@@ -11,7 +11,8 @@ test('tela inicial mostra o quadro, não a lista; a busca sem acento lista', asy
   expect(total).toBeGreaterThanOrEqual(90);
   await entrar(page, 'fiscal@teste.local');
   await expect(page.getByRole('list', { name: 'Colaboradores' })).toHaveCount(0);
-  await expect(page.getByTestId('q-total')).toContainText(String(total));
+  const ativos = await db.colaborador.count({ where: { NOT: { situacao: 'Desligado' } } });
+  await expect(page.getByTestId('q-total')).toContainText(String(ativos));
   const aniversariante = await db.colaborador.findFirstOrThrow({ where: { codigo: 'COL-2027-0001' } });
   await expect(page.getByTestId('aniversariantes-hoje')).toContainText(aniversariante.nome);
   await expect(page.getByTestId('afastados')).toContainText('(1)');

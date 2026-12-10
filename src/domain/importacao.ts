@@ -13,6 +13,11 @@ export type NovoColaborador = {
   endereco?: string;
   dataNascimento?: Date;
   admissao?: Date;
+  salarioCentavos?: number;
+  rg?: string;
+  ctps?: string;
+  pis?: string;
+  clienteRegistro?: string;
 };
 export type ErroLinha = { linha: number; motivo: string };
 
@@ -31,6 +36,11 @@ export type Existente = {
   endereco: string | null;
   dataNascimento: Date | null;
   admissao: Date | null;
+  salarioCentavos: number | null;
+  rg: string | null;
+  ctps: string | null;
+  pis: string | null;
+  clienteRegistro: string | null;
 };
 
 export type Atualizacao = {
@@ -42,7 +52,7 @@ export type Atualizacao = {
   campos: string[];
 };
 
-type Campo = keyof NovoColaborador | 'nomeNoSistema';
+type Campo = Exclude<keyof NovoColaborador, 'salarioCentavos'> | 'salario' | 'nomeNoSistema';
 
 const SINONIMOS: Record<string, Campo> = {
   nome: 'nome', nomecompleto: 'nome', colaborador: 'nome', funcionario: 'nome',
@@ -57,6 +67,11 @@ const SINONIMOS: Record<string, Campo> = {
   datanascimento: 'dataNascimento', nascimento: 'dataNascimento', datadenascimento: 'dataNascimento', datanasc: 'dataNascimento',
   admissao: 'admissao', dataadmissao: 'admissao', datadeadmissao: 'admissao',
   nomenosistema: 'nomeNoSistema', nomeanterior: 'nomeNoSistema',
+  salario: 'salario', salariobase: 'salario',
+  rg: 'rg', identidade: 'rg',
+  ctps: 'ctps', carteiradetrabalho: 'ctps',
+  pis: 'pis', pispasep: 'pis', nit: 'pis',
+  clientenoregistro: 'clienteRegistro', clienteregistro: 'clienteRegistro', tomador: 'clienteRegistro', cliente: 'clienteRegistro',
 };
 
 const chave = (k: string) => SINONIMOS[semAcento(k).replace(/[^a-z]/g, '')];
@@ -74,7 +89,18 @@ function lerData(v: string): Date | null {
 const ROTULOS: Record<keyof NovoColaborador, string> = {
   nome: 'nome', cpf: 'CPF', matricula: 'matrícula', funcao: 'função', posto: 'posto', escala: 'escala',
   situacao: 'situação', telefone: 'telefone', endereco: 'endereço', dataNascimento: 'nascimento', admissao: 'admissão',
+  salarioCentavos: 'salário', rg: 'RG', ctps: 'CTPS', pis: 'PIS', clienteRegistro: 'cliente do registro',
 };
+
+/** "1977.73", "1.977,73", "R$ 1.977,73" → centavos. */
+export function lerSalario(v: string): number | null {
+  let t = v.replace(/[R$\s]/g, '');
+  if (!t) return null;
+  if (/,\d{1,2}$/.test(t)) t = t.replace(/\./g, '').replace(',', '.');
+  else t = t.replace(/,/g, '');
+  const n = Number(t);
+  return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : null;
+}
 
 /** Campos da linha que mudam o cadastro. Vazio na planilha nunca apaga o que já existe. */
 function diferencas(e: Existente, n: NovoColaborador) {
@@ -155,6 +181,14 @@ export function analisarPlanilha(linhas: Record<string, unknown>[], existentes: 
       datas[campo] = d;
     }
 
+    let salarioCentavos: number | undefined;
+    if (l.salario) {
+      const c = lerSalario(l.salario);
+      if (c === null) return erro('Salário inválido');
+      salarioCentavos = c;
+    }
+    const doc = (v?: string) => v?.replace(/\s+/g, ' ').trim() || undefined;
+
     const novo: NovoColaborador = {
       nome,
       cpf,
@@ -166,6 +200,11 @@ export function analisarPlanilha(linhas: Record<string, unknown>[], existentes: 
       telefone: l.telefone || undefined,
       endereco: l.endereco || undefined,
       ...datas,
+      salarioCentavos,
+      rg: doc(l.rg),
+      ctps: doc(l.ctps),
+      pis: doc(l.pis),
+      clienteRegistro: doc(l.clienteRegistro),
     };
 
     // quem já está cadastrado?
