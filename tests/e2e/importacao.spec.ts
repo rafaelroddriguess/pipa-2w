@@ -7,7 +7,7 @@ test('RH importa planilha: válidas entram com código, erros são listados', as
   await page.goto('/admin/importar');
   await page.getByLabel('Planilha').setInputFiles(path.join(__dirname, '..', 'fixtures', 'colaboradores.csv'));
   await page.getByRole('button', { name: 'Verificar planilha' }).click();
-  await expect(page.getByTestId('resumo')).toHaveText('4 prontas para importar · 1 com problema');
+  await expect(page.getByTestId('resumo')).toHaveText('4 prontas para importar · 0 atualizações · 1 com problema');
   await expect(page.getByRole('list', { name: 'Linhas com problema' })).toContainText('Linha 5: CPF repetido na planilha (já está na linha 2)');
   await page.getByRole('button', { name: 'Importar 4 colaboradores' }).click();
   await expect(page.getByRole('status')).toContainText('4 colaboradores importados (COL-2027-0091 a COL-2027-0094)');
@@ -19,7 +19,20 @@ test('RH importa planilha: válidas entram com código, erros são listados', as
   await page.goto('/admin/importar');
   await page.getByLabel('Planilha').setInputFiles(path.join(__dirname, '..', 'fixtures', 'colaboradores.csv'));
   await page.getByRole('button', { name: 'Verificar planilha' }).click();
-  await expect(page.getByTestId('resumo')).toHaveText('0 prontas para importar · 5 com problema');
+  await expect(page.getByTestId('resumo')).toHaveText('0 prontas para importar · 0 atualizações · 1 com problema · 4 sem alteração');
+
+  // planilha do RH com matrícula e admissão atualiza o cadastro, sem duplicar
+  await page.getByLabel('Planilha').setInputFiles(path.join(__dirname, '..', 'fixtures', 'atualizacao.csv'));
+  await page.getByRole('button', { name: 'Verificar planilha' }).click();
+  await expect(page.getByTestId('resumo')).toHaveText('0 prontas para importar · 1 atualizações · 0 com problema');
+  await expect(page.getByRole('list', { name: 'Atualizações' })).toContainText('Ítalo Mendes Souza · muda matrícula, posto, admissão');
+  await page.getByRole('button', { name: 'Atualizar 1' }).click();
+  await expect(page.getByRole('status')).toContainText('1 cadastros atualizados');
+  await page.goto('/colaboradores?q=Ítalo');
+  await expect(page.getByRole('link', { name: /Ítalo Mendes Souza/ })).toHaveCount(1);
+  await page.getByRole('link', { name: /Ítalo Mendes Souza/ }).click();
+  await expect(page.getByText('Matrícula: 512')).toBeVisible();
+  await expect(page.getByText('Admissão: 03/02/2025')).toBeVisible();
 });
 
 test('fiscal não acessa a importação', async ({ page }) => {

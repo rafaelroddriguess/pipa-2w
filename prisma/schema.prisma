@@ -60,6 +60,8 @@ model Colaborador {
   nome            String
   nomeBusca       String
   cpf             String?    @unique
+  matricula       String?    @unique
+  admissao        DateTime?
   telefone        String?
   endereco        String?
   dataNascimento  DateTime?

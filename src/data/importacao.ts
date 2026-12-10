@@ -1,7 +1,7 @@
 import * as XLSX from 'xlsx';
 import { db } from './db';
 import { registrarAuditoria } from './auditoria';
-import { analisarPlanilha, acharCabecalho, type NovoColaborador } from '@/domain/importacao';
+import { analisarPlanilha, acharCabecalho, type Atualizacao, type NovoColaborador } from '@/domain/importacao';
 import { proximoCodigo } from '@/domain/codigo';
 import { semAcento } from '@/domain/texto';
 import { ErroNegocio } from '@/domain/erros';
@@ -30,15 +30,26 @@ export async function lerPlanilha(arquivo: File): Promise<Planilha> {
 
 export async function analisarArquivo(arquivo: File) {
   const { linhas, primeiraLinha } = await lerPlanilha(arquivo);
-  const atuais = await db.colaborador.findMany({ select: { cpf: true, nomeBusca: true } });
-  const cpfs = new Set(atuais.flatMap((c) => (c.cpf ? [c.cpf] : [])));
-  return analisarPlanilha(linhas, cpfs, { nomesExistentes: new Set(atuais.map((c) => c.nomeBusca)), primeiraLinha });
+  const existentes = await db.colaborador.findMany({
+    select: {
+      id: true, nome: true, nomeBusca: true, cpf: true, matricula: true, funcao: true, posto: true, escala: true,
+      situacao: true, telefone: true, endereco: true, dataNascimento: true, admissao: true,
+    },
+  });
+  return analisarPlanilha(linhas, existentes, { primeiraLinha });
 }
 
-export async function importarColaboradores(usuarioId: string, novos: NovoColaborador[]) {
+export async function importarColaboradores(usuarioId: string, novos: NovoColaborador[], atualizacoes: Atualizacao[] = []) {
   const ano = anoDoCodigo();
   const criados = await db.$transaction(async (tx) => {
     await tx.$executeRawUnsafe('LOCK TABLE "Colaborador" IN SHARE ROW EXCLUSIVE MODE');
+    for (const a of atualizacoes) {
+      const dados = a.dados.nome ? { ...a.dados, nomeBusca: semAcento(a.dados.nome) } : a.dados;
+      await tx.colaborador.update({ where: { id: a.id }, data: dados });
+      await tx.auditoria.create({
+        data: { usuarioId, acao: 'ATUALIZACAO_IMPORTACAO', alvo: 'Colaborador', alvoId: a.id, detalhe: { campos: a.campos } },
+      });
+    }
     const ultimo = await tx.colaborador.findFirst({
       where: { codigo: { startsWith: `COL-${ano}-` } },
       orderBy: { codigo: 'desc' },
@@ -52,10 +63,12 @@ export async function importarColaboradores(usuarioId: string, novos: NovoColabo
     }
     return lista;
   });
-  await registrarAuditoria(usuarioId, 'IMPORTACAO', 'Colaborador', null, {
-    quantidade: criados.length,
-    de: criados[0]?.codigo,
-    ate: criados.at(-1)?.codigo,
-  });
-  return criados;
+  if (criados.length) {
+    await registrarAuditoria(usuarioId, 'IMPORTACAO', 'Colaborador', null, {
+      quantidade: criados.length,
+      de: criados[0]?.codigo,
+      ate: criados.at(-1)?.codigo,
+    });
+  }
+  return { criados, atualizados: atualizacoes.length };
 }

@@ -5,12 +5,18 @@ import { entrar, sairDaConta } from './apoio';
 const db = new PrismaClient();
 test.afterAll(() => db.$disconnect());
 
-test('lista os 90 colaboradores e busca sem acento', async ({ page }) => {
+test('tela inicial mostra o quadro, não a lista; a busca sem acento lista', async ({ page }) => {
   // outros testes (importação) podem ter adicionado colaboradores; o seed garante ao menos 90
   const total = await db.colaborador.count();
   expect(total).toBeGreaterThanOrEqual(90);
   await entrar(page, 'fiscal@teste.local');
-  await expect(page.getByTestId('total')).toHaveText(`${total} colaboradores`);
+  await expect(page.getByRole('list', { name: 'Colaboradores' })).toHaveCount(0);
+  await expect(page.getByTestId('q-total')).toContainText(String(total));
+  const aniversariante = await db.colaborador.findFirstOrThrow({ where: { codigo: 'COL-2027-0001' } });
+  await expect(page.getByTestId('aniversariantes-hoje')).toContainText(aniversariante.nome);
+  await expect(page.getByTestId('afastados')).toContainText('(1)');
+  await expect(page.getByTestId('aviso')).toContainText('(1)');
+  await expect(page.getByTestId('experiencia')).toHaveCount(0); // fiscal não vê prazos de experiência
   const jose = await db.colaborador.findFirstOrThrow({ where: { nome: { startsWith: 'José' } } });
   await page.getByLabel('Buscar colaborador').fill('jose');
   await page.getByLabel('Buscar colaborador').press('Enter');
@@ -29,6 +35,14 @@ test('busca por CPF só funciona para RH e gestão', async ({ page }) => {
   await page.goto(`/colaboradores?q=${c.cpf}`);
   await expect(page.getByTestId('total')).toHaveText('1 colaborador');
   await expect(page.getByRole('link', { name: new RegExp(c.nome) })).toBeVisible();
+});
+
+test('RH vê os vencimentos de experiência e abre o prontuário pelo quadro', async ({ page }) => {
+  const exp = await db.colaborador.findFirstOrThrow({ where: { codigo: 'COL-2027-0003' } });
+  await entrar(page, 'rh@teste.local');
+  await expect(page.getByTestId('experiencia')).toContainText(exp.nome);
+  await page.getByTestId('experiencia').getByRole('link', { name: exp.nome }).click();
+  await expect(page.getByRole('heading', { name: exp.nome })).toBeVisible();
 });
 
 test('busca por código e por posto', async ({ page }) => {

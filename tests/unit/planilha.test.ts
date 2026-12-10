@@ -13,7 +13,7 @@ it('lê .xlsx com data de nascimento em célula de data', async () => {
   const buf = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
   const { linhas, primeiraLinha } = await lerPlanilha(new File([buf], 'p.xlsx'));
   expect(primeiraLinha).toBe(2);
-  const r = analisarPlanilha(linhas, new Set());
+  const r = analisarPlanilha(linhas);
   expect(r.erros).toEqual([]);
   expect(r.validas[0].dataNascimento?.toISOString().slice(0, 10)).toBe('1988-04-12');
 });
@@ -30,7 +30,7 @@ it('lê planilha de chamada com título antes do cabeçalho e numera as linhas c
   const buf = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
   const { linhas, primeiraLinha } = await lerPlanilha(new File([buf], 'c.xlsx'));
   expect(primeiraLinha).toBe(3);
-  const r = analisarPlanilha(linhas, new Set(), { primeiraLinha });
+  const r = analisarPlanilha(linhas, [], { primeiraLinha });
   expect(r.validas).toEqual([expect.objectContaining({ nome: 'Ana Lima', funcao: 'ZEL.', escala: '6x1 - diurno', telefone: '(47) 99999-0000' })]);
   expect(r.erros).toEqual([{ linha: 4, motivo: 'Função não informada' }]);
 });
