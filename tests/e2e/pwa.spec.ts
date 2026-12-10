@@ -19,7 +19,7 @@ test.describe('no celular', () => {
       const largura = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(largura, url).toBeLessThanOrEqual(0);
     }
-    await page.goto('/colaboradores');
+    await page.goto('/colaboradores?q=COL-2027-0001');
     await page.getByRole('link', { name: /COL-2027-0001/ }).click();
     await page.getByRole('link', { name: 'Novo registro' }).click();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);

@@ -5,6 +5,7 @@
 import { PrismaClient, type TipoRegistro } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import { proximoCodigo } from '../src/domain/codigo';
+import { hojeCivil } from '../src/domain/quadro';
 
 export const SENHA_TESTE = 'Pipa2026teste';
 export const SEGREDO_TOTP_TESTE = 'KVKFKRCPNZQUYMLXOVYDSQKJKZDTSRLD';
@@ -57,6 +58,7 @@ async function main() {
 
   const senhaHash = await bcrypt.hash(SENHA_TESTE, 4);
   const agora = new Date();
+  const hoje = hojeCivil(agora);
   const base = { senhaHash, totpSecret: SEGREDO_TOTP_TESTE, totpAtivo: true, termoAceitoEm: agora };
   const gestao = await db.usuario.create({ data: { ...base, nome: 'Gestão Teste', email: 'gestao@teste.local', perfil: 'GESTAO' } });
   const rh = await db.usuario.create({ data: { ...base, nome: 'RH Teste', email: 'rh@teste.local', perfil: 'RH' } });
@@ -80,6 +82,11 @@ async function main() {
         telefone: `(11) 9${Math.floor(1000 + aleatorio() * 8999)}-${Math.floor(1000 + aleatorio() * 8999)}`,
         funcao: escolher(FUNCOES),
         posto: POSTOS[i % POSTOS.length],
+        // alguns casos fixos para o quadro da tela inicial
+        ...(i === 0 && { dataNascimento: new Date(Date.UTC(1988, hoje.getUTCMonth(), hoje.getUTCDate())) }),
+        ...(i === 1 && { situacao: 'Afastado' }),
+        ...(i === 2 && { admissao: new Date(hoje.getTime() - 20 * 86400000), situacao: 'Em experiência' }),
+        ...(i === 3 && { situacao: 'Aviso prévio' }),
       },
     });
     const quantos = Math.floor(aleatorio() * 4);

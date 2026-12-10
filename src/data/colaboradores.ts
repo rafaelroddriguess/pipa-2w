@@ -20,6 +20,7 @@ export async function listarColaboradores(perfil: Perfil, busca?: string): Promi
   if (q) {
     ou.push({ nomeBusca: { contains: q } });
     ou.push({ codigo: { contains: q, mode: 'insensitive' } });
+    ou.push({ matricula: q.trim() });
     ou.push({ posto: { contains: busca!.trim(), mode: 'insensitive' } });
     const digitos = normalizarCpf(q);
     if (podeVerDadosPessoais(perfil) && digitos.length >= 3 && /^[\d.\-\s]+$/.test(q)) {
@@ -53,4 +54,10 @@ export async function listarColaboradores(perfil: Perfil, busca?: string): Promi
 
 export async function buscarColaborador(id: string) {
   return db.colaborador.findUnique({ where: { id } });
+}
+
+export async function dadosDoQuadro() {
+  return db.colaborador.findMany({
+    select: { id: true, nome: true, posto: true, situacao: true, dataNascimento: true, admissao: true },
+  });
 }
