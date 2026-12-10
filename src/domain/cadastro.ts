@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { cpfValido, formatarCpf, normalizarCpf } from './cpf';
+import { lerSalario } from './importacao';
 
 export const SITUACOES = ['Ativo', 'Em experiência', 'Afastado', 'Aviso prévio', 'Desligado'] as const;
 
@@ -41,18 +42,32 @@ export const EdicaoCadastro = z.object({
   endereco: opcional,
   dataNascimento: dataCivil,
   admissao: dataCivil,
+  salarioCentavos: z.string().trim().transform((v, ctx) => {
+    if (!v) return null;
+    const c = lerSalario(v);
+    if (c === null) {
+      ctx.addIssue({ code: 'custom', message: 'Salário inválido.' });
+      return z.NEVER;
+    }
+    return c;
+  }),
+  rg: opcional,
+  ctps: opcional,
+  pis: opcional,
+  clienteRegistro: opcional,
 });
 export type EdicaoCadastro = z.output<typeof EdicaoCadastro>;
 
 const OPERACIONAIS = { nome: 'Nome', funcao: 'Função', posto: 'Posto', escala: 'Escala', situacao: 'Situação' } as const;
 const PESSOAIS = {
   matricula: 'Matrícula', cpf: 'CPF', telefone: 'Telefone', endereco: 'Endereço', dataNascimento: 'Nascimento', admissao: 'Admissão',
+  salarioCentavos: 'Salário', rg: 'RG', ctps: 'CTPS', pis: 'PIS', clienteRegistro: 'Cliente no registro',
 } as const;
 
-type Valor = string | Date | null;
+type Valor = string | number | Date | null;
 const igual = (a: Valor, b: Valor) => (a instanceof Date || b instanceof Date ? a?.valueOf() === b?.valueOf() : (a ?? null) === (b ?? null));
 const mostrar = (k: string, v: Valor) =>
-  v === null || v === '' ? '(vazio)' : v instanceof Date ? v.toISOString().slice(0, 10).split('-').reverse().join('/') : k === 'cpf' ? formatarCpf(v) : v;
+  v === null || v === '' ? '(vazio)' : v instanceof Date ? v.toISOString().slice(0, 10).split('-').reverse().join('/') : k === 'cpf' ? formatarCpf(String(v)) : String(v);
 
 /**
  * O que mudou. As mudanças operacionais (nome, função, posto, escala, situação) vão para a
@@ -71,4 +86,31 @@ export function textoDaMudanca(mudancas: ReturnType<typeof compararCadastro>, mo
   const linhas = [...mudancas.operacionais];
   if (mudancas.camposPessoais.length) linhas.push(`Dados pessoais atualizados: ${mudancas.camposPessoais.join(', ')}.`);
   return `Cadastro atualizado.\n${linhas.join('\n')}${motivo ? `\nMotivo: ${motivo}` : ''}`;
+}
+
+/** Anos completos entre uma data civil e hoje (também civil). */
+export function anosCompletos(desde: Date, hoje: Date): number {
+  const a = hoje.getUTCFullYear() - desde.getUTCFullYear();
+  const antes = hoje.getUTCMonth() < desde.getUTCMonth() || (hoje.getUTCMonth() === desde.getUTCMonth() && hoje.getUTCDate() < desde.getUTCDate());
+  return a - (antes ? 1 : 0);
+}
+
+/** "2 anos e 3 meses", "5 meses", "12 dias". */
+export function tempoDeCasa(admissao: Date, hoje: Date): string {
+  if (admissao > hoje) return 'ainda não começou';
+  let meses = (hoje.getUTCFullYear() - admissao.getUTCFullYear()) * 12 + hoje.getUTCMonth() - admissao.getUTCMonth();
+  if (hoje.getUTCDate() < admissao.getUTCDate()) meses--;
+  if (meses < 1) {
+    const dias = Math.round((hoje.getTime() - admissao.getTime()) / 86_400_000);
+    return `${dias} ${dias === 1 ? 'dia' : 'dias'}`;
+  }
+  const anos = Math.floor(meses / 12);
+  const resto = meses % 12;
+  const p = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
+  if (!anos) return p(resto, 'mês', 'meses');
+  return resto ? `${p(anos, 'ano', 'anos')} e ${p(resto, 'mês', 'meses')}` : p(anos, 'ano', 'anos');
+}
+
+export function formatarSalario(centavos: number): string {
+  return (centavos / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }

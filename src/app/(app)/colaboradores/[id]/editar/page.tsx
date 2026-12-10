@@ -62,6 +62,13 @@ export default async function EditarCadastro({ params, searchParams }: { params:
             {campo('Admissão', 'admissao', iso(c.admissao), { type: 'date' })}
             {campo('Nascimento', 'dataNascimento', iso(c.dataNascimento), { type: 'date' })}
           </div>
+          <div className="grid grid-cols-2 gap-3">
+            {campo('Salário', 'salario', c.salarioCentavos != null ? (c.salarioCentavos / 100).toFixed(2).replace('.', ',') : '', { inputMode: 'decimal' })}
+            {campo('RG', 'rg', c.rg ?? '')}
+            {campo('CTPS', 'ctps', c.ctps ?? '')}
+            {campo('PIS', 'pis', c.pis ?? '')}
+          </div>
+          {campo('Cliente no registro', 'clienteRegistro', c.clienteRegistro ?? '')}
           {campo('Telefone', 'telefone', c.telefone ?? '', { type: 'tel' })}
           {campo('Endereço', 'endereco', c.endereco ?? '')}
         </section>

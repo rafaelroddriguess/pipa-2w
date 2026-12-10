@@ -34,6 +34,7 @@ export async function analisarArquivo(arquivo: File) {
     select: {
       id: true, nome: true, nomeBusca: true, cpf: true, matricula: true, funcao: true, posto: true, escala: true,
       situacao: true, telefone: true, endereco: true, dataNascimento: true, admissao: true,
+      salarioCentavos: true, rg: true, ctps: true, pis: true, clienteRegistro: true,
     },
   });
   return analisarPlanilha(linhas, existentes, { primeiraLinha });

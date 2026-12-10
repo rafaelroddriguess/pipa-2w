@@ -31,8 +31,8 @@ test('RH importa planilha: válidas entram com código, erros são listados', as
   await page.goto('/colaboradores?q=Ítalo');
   await expect(page.getByRole('link', { name: /Ítalo Mendes Souza/ })).toHaveCount(1);
   await page.getByRole('link', { name: /Ítalo Mendes Souza/ }).click();
-  await expect(page.getByText('Matrícula: 512')).toBeVisible();
-  await expect(page.getByText('Admissão: 03/02/2025')).toBeVisible();
+  await expect(page.getByTestId('ficha')).toContainText('Matrícula512');
+  await expect(page.getByTestId('ficha')).toContainText('Admissão03/02/2025');
 });
 
 test('fiscal não acessa a importação', async ({ page }) => {

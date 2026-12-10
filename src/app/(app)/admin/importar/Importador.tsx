@@ -46,7 +46,7 @@ export function Importador() {
     <div className="space-y-4">
       <div className="cartao space-y-2 text-sm">
         <p>Envie uma planilha <strong>.xlsx</strong> ou <strong>.csv</strong> com uma linha de cabeçalho.</p>
-        <p className="text-apagado">Obrigatórias: <strong>nome e função</strong>. Opcionais: CPF (recomendado, evita duplicados), matrícula, posto, escala, situação, telefone, endereço, data de nascimento e de admissão (dd/mm/aaaa). Se a planilha tiver um título antes do cabeçalho, tudo bem. Outras colunas (salário, RG, CTPS, PIS) são ignoradas.</p>
+        <p className="text-apagado">Obrigatórias: <strong>nome e função</strong>. Opcionais: CPF (recomendado, evita duplicados), matrícula, posto, escala, situação, telefone, endereço, data de nascimento e de admissão (dd/mm/aaaa), salário, RG, CTPS, PIS e cliente do registro. Se a planilha tiver um título antes do cabeçalho, tudo bem.</p>
         <p className="text-apagado">Quem já está cadastrado (mesmo CPF, mesma matrícula, ou mesmo nome em cadastro ainda sem CPF) é <strong>atualizado</strong>, sem duplicar. Para corrigir um nome abreviado, use a coluna <strong>nome no sistema</strong> com o nome como está hoje.</p>
       </div>
       <label className="botao-sec w-full cursor-pointer">

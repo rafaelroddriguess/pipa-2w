@@ -1,9 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { analisarPlanilha, acharCabecalho, type Existente } from '@/domain/importacao';
+import { analisarPlanilha, acharCabecalho, lerSalario, type Existente } from '@/domain/importacao';
 
 const existente = (e: Partial<Existente> & { nome: string }): Existente => ({
   id: e.nome, nomeBusca: e.nome.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase(), cpf: null, matricula: null,
-  funcao: 'Vigia', posto: null, escala: null, situacao: 'Ativo', telefone: null, endereco: null, dataNascimento: null, admissao: null, ...e,
+  funcao: 'Vigia', posto: null, escala: null, situacao: 'Ativo', telefone: null, endereco: null, dataNascimento: null, admissao: null,
+  salarioCentavos: null, rg: null, ctps: null, pis: null, clienteRegistro: null, ...e,
 });
 
 const CPF1 = '529.982.247-25';
@@ -96,9 +97,10 @@ describe('analisarPlanilha atualizando quem já está cadastrado', () => {
     expect(r.validas).toEqual([]);
     expect(r.atualizacoes).toHaveLength(1);
     const a = r.atualizacoes[0];
-    expect(a).toMatchObject({ id: 'Adailton M. da Silva', nomeAtual: 'Adailton M. da Silva', campos: ['nome', 'CPF', 'matrícula', 'nascimento', 'admissão'] });
+    expect(a).toMatchObject({ id: 'Adailton M. da Silva', nomeAtual: 'Adailton M. da Silva', campos: ['nome', 'CPF', 'matrícula', 'nascimento', 'admissão', 'salário'] });
     expect(a.dados).toMatchObject({ nome: 'ADAILTON MACHADO DA SILVA', cpf: '52998224725', matricula: '776' });
     expect(a.dados.admissao?.toISOString().slice(0, 10)).toBe('2026-11-16');
+    expect(a.dados.salarioCentavos).toBe(197773);
     expect(a.dados).not.toHaveProperty('escala'); // vazio não apaga
   });
 
@@ -137,6 +139,19 @@ describe('analisarPlanilha atualizando quem já está cadastrado', () => {
       { linha: 3, motivo: 'A matrícula pertence a outro CPF já cadastrado' },
       { linha: 5, motivo: 'Esta linha e a linha 4 apontam para o mesmo cadastro' },
     ]);
+  });
+});
+
+describe('documentos e salário', () => {
+  it('lê salário em formato brasileiro ou com ponto e guarda RG, CTPS, PIS e cliente', () => {
+    expect(lerSalario('1.977,73')).toBe(197773);
+    expect(lerSalario('R$ 2.500,00')).toBe(250000);
+    expect(lerSalario('1977.73')).toBe(197773);
+    expect(lerSalario('9.18')).toBe(918);
+    expect(lerSalario('abc')).toBeNull();
+    const r = analisarPlanilha([{ nome: 'Ana Lima', funcao: 'Vigia', 'Salário': '2.020,33', RG: ' 302622 -SSP-SC ', CTPS: '1679497 4991 SC', PIS: '106.40607.02.8', 'Cliente no registro': 'Tradestar' }]);
+    expect(r.validas[0]).toMatchObject({ salarioCentavos: 202033, rg: '302622 -SSP-SC', ctps: '1679497 4991 SC', pis: '106.40607.02.8', clienteRegistro: 'Tradestar' });
+    expect(analisarPlanilha([{ nome: 'Ana Lima', funcao: 'Vigia', salario: 'mil' }]).erros).toEqual([{ linha: 2, motivo: 'Salário inválido' }]);
   });
 });
 
