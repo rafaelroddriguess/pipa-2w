@@ -7,8 +7,9 @@ import { LinhaDoTempo } from '@/components/LinhaDoTempo';
 import { formatarCpf } from '@/domain/cpf';
 import { formatarDataCivil } from '@/domain/datas';
 
-export default async function Prontuario({ params }: { params: Promise<{ id: string }> }) {
+export default async function Prontuario({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ salvo?: string }> }) {
   const { id } = await params;
+  const { salvo } = await searchParams;
   const u = await exigirUsuario();
   const p = await prontuario(u, id);
   if (!p) notFound();
@@ -30,6 +31,12 @@ export default async function Prontuario({ params }: { params: Promise<{ id: str
             )}
           </div>
         </div>
+        {c.dadosPessoais && (
+          <div className="mt-2 flex items-center justify-between gap-2">
+            {salvo ? <p className="text-sm text-marca-escura" role="status">Cadastro atualizado.</p> : <span />}
+            <Link href={`/colaboradores/${c.id}/editar`} className="text-sm font-medium text-marca">Editar cadastro</Link>
+          </div>
+        )}
         {c.dadosPessoais && (
           <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-apagado">
             <div><dt className="inline">CPF: </dt><dd className="inline text-tinta">{c.cpf ? formatarCpf(c.cpf) : 'não informado'}</dd></div>

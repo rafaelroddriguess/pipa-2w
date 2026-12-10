@@ -21,6 +21,7 @@ export function ListaConversa({ itens }: { itens: ItemLista[] }) {
               </div>
               <div className="truncate text-xs text-apagado">
                 {c.codigo} · {c.posto ?? 'Sem posto'}
+                {c.situacao !== 'Ativo' && <span className="ml-1 rounded bg-amber-100 px-1.5 text-amber-900">{c.situacao}</span>}
               </div>
               <div className="mt-0.5 truncate text-sm text-apagado">
                 {c.ultimoRegistro ? (
