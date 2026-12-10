@@ -18,6 +18,14 @@ export function formatarDiaBR(d: Date): string {
   return formatInTimeZone(d, FUSO, 'dd/MM/yyyy');
 }
 
+/**
+ * Datas civis (nascimento, admissão) são gravadas à meia-noite UTC, sem hora.
+ * Formatar no fuso de Brasília as joga para o dia anterior; por isso, UTC.
+ */
+export function formatarDataCivil(d: Date): string {
+  return formatInTimeZone(d, 'UTC', 'dd/MM/yyyy');
+}
+
 export function paraInputLocal(d: Date): string {
   return formatInTimeZone(d, FUSO, "yyyy-MM-dd'T'HH:mm");
 }

@@ -5,7 +5,7 @@ import { prontuario } from '@/data/registros';
 import { Avatar } from '@/components/Avatar';
 import { LinhaDoTempo } from '@/components/LinhaDoTempo';
 import { formatarCpf } from '@/domain/cpf';
-import { formatarDiaBR } from '@/domain/datas';
+import { formatarDataCivil } from '@/domain/datas';
 
 export default async function Prontuario({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -34,7 +34,9 @@ export default async function Prontuario({ params }: { params: Promise<{ id: str
           <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-apagado">
             <div><dt className="inline">CPF: </dt><dd className="inline text-tinta">{c.cpf ? formatarCpf(c.cpf) : 'não informado'}</dd></div>
             {c.telefone && <div><dt className="inline">Telefone: </dt><dd className="inline text-tinta">{c.telefone}</dd></div>}
-            {c.dataNascimento && <div><dt className="inline">Nascimento: </dt><dd className="inline text-tinta">{formatarDiaBR(c.dataNascimento)}</dd></div>}
+            {c.matricula && <div><dt className="inline">Matrícula: </dt><dd className="inline text-tinta">{c.matricula}</dd></div>}
+            {c.admissao && <div><dt className="inline">Admissão: </dt><dd className="inline text-tinta">{formatarDataCivil(c.admissao)}</dd></div>}
+            {c.dataNascimento && <div><dt className="inline">Nascimento: </dt><dd className="inline text-tinta">{formatarDataCivil(c.dataNascimento)}</dd></div>}
             {c.endereco && <div className="col-span-2"><dt className="inline">Endereço: </dt><dd className="inline text-tinta">{c.endereco}</dd></div>}
           </dl>
         )}
