@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { exigirUsuario } from '@/auth/guard';
 import { prontuario } from '@/data/registros';
+import { clienteDoPosto } from '@/data/clientes';
 import { Avatar } from '@/components/Avatar';
 import { LinhaDoTempo } from '@/components/LinhaDoTempo';
 import { formatarCpf } from '@/domain/cpf';
@@ -16,6 +17,7 @@ export default async function Prontuario({ params, searchParams }: { params: Pro
   const p = await prontuario(u, id);
   if (!p) notFound();
   const c = p.colaborador;
+  const cliente = await clienteDoPosto(c.posto);
   return (
     <main className="flex flex-1 flex-col bg-fundo">
       <section className="border-b border-borda bg-white px-4 py-3">
@@ -24,7 +26,10 @@ export default async function Prontuario({ params, searchParams }: { params: Pro
           <Avatar nome={c.nome} grande />
           <div className="min-w-0">
             <h1 className="truncate text-lg font-semibold">{c.nome}</h1>
-            <p className="truncate text-sm text-apagado">{c.codigo} · {c.funcao} · {c.posto ?? 'Sem posto'}</p>
+            <p className="truncate text-sm text-apagado">
+              {c.codigo} · {c.funcao} · {c.posto ?? 'Sem posto'}
+              {cliente && <> · <Link href={`/clientes/${cliente.id}`} className="text-marca" data-testid="link-cliente">{cliente.nome}</Link></>}
+            </p>
             {(c.escala || c.situacao !== 'Ativo') && (
               <p className="truncate text-xs text-apagado">
                 {c.escala}

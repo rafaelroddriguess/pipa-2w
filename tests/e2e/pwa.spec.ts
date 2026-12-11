@@ -14,7 +14,7 @@ test.describe('no celular', () => {
   test.use(iphone);
   test('telas sem rolagem horizontal', async ({ page }) => {
     await entrar(page, 'rh@teste.local');
-    for (const url of ['/colaboradores', '/painel', '/admin/usuarios', '/admin/importar']) {
+    for (const url of ['/colaboradores', '/clientes', '/painel', '/admin/usuarios', '/admin/importar']) {
       await page.goto(url);
       const largura = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(largura, url).toBeLessThanOrEqual(0);

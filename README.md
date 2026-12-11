@@ -14,6 +14,7 @@ Sistema do Grupo 2W para registrar, num prontuário único por colaborador, tudo
 - Auditoria de toda escrita, de cada prontuário aberto e de cada anexo visto ou negado.
 - Importação de colaboradores por planilha (CSV ou XLSX), com prévia e erros por linha.
 - Painel do piloto: % de ocorrências registradas em até 24 h, registros por tipo na semana, fiscais ativos.
+- Clientes: busca, quadro (reclamações, equipe abaixo do contratado, contratos e reajustes chegando, postos sem cliente), ficha com contato e contrato, equipe por posto e linha do tempo do cliente (reclamação, visita, elogio, orçamento, contrato, reajuste, encerramento).
 - App instalável no celular (PWA). Se a conexão cair, o texto e as fotos ficam guardados no aparelho até enviar.
 
 ### Quem vê o quê
@@ -23,6 +24,8 @@ Sistema do Grupo 2W para registrar, num prontuário único por colaborador, tudo
 | Fiscal | todos | anotação, ocorrência, advertência, elogio | não (vê só "registro restrito") | não | não |
 | RH | todos | todos | sim | sim | sim |
 | Gestão | todos | todos | sim | sim | sim |
+
+Nos clientes: todos veem a ficha, a equipe e registram anotação, visita, reclamação e elogio. Só a gestão cadastra cliente, liga postos, vê datas e valor do contrato e lê ou registra orçamento, contrato, reajuste e encerramento.
 
 ## Instalar no Windows (servidor local)
 

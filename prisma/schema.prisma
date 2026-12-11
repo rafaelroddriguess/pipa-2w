@@ -40,6 +40,7 @@ model Usuario {
   criadoEm         DateTime    @default(now())
   sessoes          Sessao[]
   registros        Registro[]
+  registrosCliente RegistroCliente[]
   auditorias       Auditoria[]
 }
 
@@ -103,9 +104,11 @@ model Registro {
 }
 
 model Anexo {
-  id          String   @id @default(cuid())
-  registroId  String
-  registro    Registro @relation(fields: [registroId], references: [id])
+  id                String           @id @default(cuid())
+  registroId        String?
+  registro          Registro?        @relation(fields: [registroId], references: [id])
+  registroClienteId String?
+  registroCliente   RegistroCliente? @relation(fields: [registroClienteId], references: [id])
   nome        String
   caminho     String
   mime        String
@@ -125,4 +128,69 @@ model Auditoria {
 
   @@index([alvo, alvoId])
   @@index([criadoEm])
+}
+
+enum TipoRegistroCliente {
+  ANOTACAO
+  VISITA
+  RECLAMACAO
+  ELOGIO
+  ORCAMENTO
+  CONTRATO
+  REAJUSTE
+  ENCERRAMENTO
+}
+
+/// Empresa ou condomínio atendido pelo Grupo 2W.
+model Cliente {
+  id                  String            @id @default(cuid())
+  nome                String
+  nomeBusca           String
+  razaoSocial         String?
+  cnpj                String?           @unique
+  endereco            String?
+  contatoNome         String?
+  contatoTelefone     String?
+  contatoEmail        String?
+  situacao            String            @default("Ativo")
+  efetivoContratado   Int?
+  inicioContrato      DateTime?
+  fimContrato         DateTime?
+  proximoReajuste     DateTime?
+  valorMensalCentavos Int?
+  criadoEm            DateTime          @default(now())
+  postos              ClientePosto[]
+  registros           RegistroCliente[]
+
+  @@index([nomeBusca])
+}
+
+/// Nome de posto (como aparece no cadastro dos colaboradores) que pertence a um cliente.
+model ClientePosto {
+  id        String  @id @default(cuid())
+  clienteId String
+  cliente   Cliente @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+  nome      String
+  nomeBusca String  @unique
+
+  @@index([clienteId])
+}
+
+model RegistroCliente {
+  id        String              @id @default(cuid())
+  clienteId String
+  cliente   Cliente             @relation(fields: [clienteId], references: [id])
+  autorId   String
+  autor     Usuario             @relation(fields: [autorId], references: [id])
+  tipo      TipoRegistroCliente
+  dataFato  DateTime
+  texto     String
+  corrigeId String?             @unique
+  corrige   RegistroCliente?    @relation("CorrecaoCliente", fields: [corrigeId], references: [id])
+  correcao  RegistroCliente?    @relation("CorrecaoCliente")
+  corrigido Boolean             @default(false)
+  criadoEm  DateTime            @default(now())
+  anexos    Anexo[]
+
+  @@index([clienteId, dataFato])
 }
