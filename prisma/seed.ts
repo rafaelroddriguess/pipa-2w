@@ -53,7 +53,7 @@ async function main() {
   }
   // TRUNCATE não dispara os gatilhos de linha que impedem apagar registros
   await db.$executeRawUnsafe(
-    'TRUNCATE "Auditoria", "Anexo", "Registro", "Colaborador", "Sessao", "Usuario" RESTART IDENTITY CASCADE',
+    'TRUNCATE "Auditoria", "Anexo", "RegistroCliente", "ClientePosto", "Cliente", "Registro", "Colaborador", "Sessao", "Usuario" RESTART IDENTITY CASCADE',
   );
 
   const senhaHash = await bcrypt.hash(SENHA_TESTE, 4);
@@ -108,7 +108,30 @@ async function main() {
       });
     }
   }
-  console.log('Seed concluído: 5 usuários e 90 colaboradores fictícios.');
+
+  // Clientes: dois com cadastro; "Edifício Central Park" e "Escola Monte Verde" ficam sem cliente.
+  const dia = (n: number) => new Date(hoje.getTime() + n * 86400000);
+  const aurora = await db.cliente.create({
+    data: {
+      nome: 'Condomínio Aurora', nomeBusca: 'condominio aurora', razaoSocial: 'Condomínio Residencial Aurora',
+      cnpj: '11222333000181', contatoNome: 'Marta, síndica', contatoTelefone: '(47) 99999-0000',
+      efetivoContratado: 30, inicioContrato: dia(-700), fimContrato: dia(30), proximoReajuste: dia(45), valorMensalCentavos: 9_850_000,
+      postos: { create: [{ nome: 'Condomínio Aurora', nomeBusca: 'condominio aurora' }] },
+    },
+  });
+  await db.cliente.create({
+    data: {
+      nome: 'Clínica Bem Viver', nomeBusca: 'clinica bem viver', situacao: 'Ativo',
+      postos: { create: [{ nome: 'Clínica Bem Viver', nomeBusca: 'clinica bem viver' }] },
+    },
+  });
+  await db.registroCliente.create({
+    data: { clienteId: aurora.id, autorId: gestao.id, tipo: 'CONTRATO', dataFato: new Date(agora.getTime() - 700 * 86400000), texto: 'Contrato assinado: 30 postos, vigência de 24 meses.' },
+  });
+  await db.registroCliente.create({
+    data: { clienteId: aurora.id, autorId: fiscal.id, tipo: 'RECLAMACAO', dataFato: new Date(agora.getTime() - 3 * 86400000), texto: 'Síndica relatou portaria sem atendente às 14h.' },
+  });
+  console.log('Seed concluído: 5 usuários, 90 colaboradores e 2 clientes fictícios.');
 }
 
 main()
